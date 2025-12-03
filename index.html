@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>De Verstoring</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    :root {
+      --bg: radial-gradient(circle at 50% 0%, #050308 0%, #000000 60%);
+      --accent: #ff4d4f;
+      --accent-soft: rgba(255, 77, 79, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: #f5f5f5;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .app {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 0%, #050308 0%, #000000 70%);
+      transition: background 0.2s ease-out;
+    }
+
+    .ring {
+      position: relative;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.2s ease-out,
+        border-color 0.2s ease-out,
+        box-shadow 0.2s ease-out;
+    }
+
+    .pulse {
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--accent-soft), transparent 70%);
+      opacity: 0;
+      transform: scale(0.9);
+      pointer-events: none;
+    }
+
+    .phone {
+      width: 110px;
+      height: 110px;
+      border-radius: 28px;
+      border: 2px solid rgba(255, 255, 255, 0.05);
+      background: radial-gradient(circle at 25% 0%, #070707 0%, #000000 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.2s ease-out, box-shadow 0.2s ease-out;
+    }
+
+    .screen {
+      width: 80%;
+      height: 80%;
+      border-radius: 22px;
+      background: #000;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 1);
+      overflow: hidden;
+      transition: background 0.15s ease-out;
+    }
+
+    .label {
+      position: absolute;
+      top: 1.2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.9rem;
+      text-align: center;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(8px);
+      opacity: 0.9;
+    }
+
+    .info {
+      position: absolute;
+      bottom: 1.3rem;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.85rem;
+      opacity: 0.75;
+      background: rgba(0, 0, 0, 0.65);
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 30%, rgba(0,0,0,0.55), rgba(0,0,0,0.92));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      padding: 1.8rem;
+      z-index: 5;
+      text-align: center;
+    }
+
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease-out;
+    }
+
+    .overlay-btn {
+      margin-top: 1rem;
+      border: none;
+      outline: none;
+      padding: 0.7rem 1.6rem;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--accent), #ff945f);
+      color: #230b0d;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Debugknoppen */
+    .debug-buttons {
+      position: absolute;
+      right: 0.7rem;
+      bottom: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      z-index: 10;
+    }
+
+    .debug-buttons button {
+      font-size: 0.8rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: none;
+      color: white;
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(4px);
+      cursor: pointer;
+    }
+
+    /* Verstoring modus */
+    .app.disturbing {
+      background: radial-gradient(circle at 50% 0%, #3a0006 0%, #000000 70%);
+    }
+
+    .app.disturbing .screen {
+      animation: flash 0.1s steps(1, end) infinite;
+    }
+
+    @keyframes flash {
+      0%   { background: #ff0040; }
+      25%  { background: #00ffd5; }
+      50%  { background: #fffb00; }
+      75%  { background: #7b00ff; }
+      100% { background: #ff0040; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app" id="app">
+
+    <div class="label" id="label-text">Leg je telefoon neer</div>
+
+    <div class="ring">
+      <div class="pulse"></div>
+      <div class="phone">
+        <div class="screen"></div>
+      </div>
+    </div>
+
+    <div class="info">Pak je telefoon op → flits + geluid, stopt pas als hij weer stil ligt</div>
+
+    <div class="overlay" id="overlay">
+      <h2>De Verstoring</h2>
+      <p>
+        Zodra je telefoon beweegt, gaat het scherm flitsen en gaat er herrie af.<br>
+        Pas wanneer hij weer stil ligt stopt het.
+      </p>
+      <button class="overlay-btn" id="start-btn">Start sessie</button>
+    </div>
+
+    <!-- Debugknoppen -->
+    <div class="debug-buttons">
+      <button id="btn-stoor">🔊 Verstoring (5s)</button>
+      <button id="btn-stil">🔇 Stil</button>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const app = document.getElementById("app");
+      const overlay = document.getElementById("overlay");
+      const startBtn = document.getElementById("start-btn");
+      const labelText = document.getElementById("label-text");
+
+      const btnStoor = document.getElementById("btn-stoor");
+      const btnStil = document.getElementById("btn-stil");
+
+      let audioCtx = null;
+      let lastAccel = null;
+      let lastMoveTime = Date.now();
+      let isDisturbing = false;
+      let beepInterval = null;
+
+      const MOVE_THRESHOLD = 1.1;
+      const STILL_TIMEOUT = 1500;
+
+      function startDisturbance() {
+        if (isDisturbing) return;
+        isDisturbing = true;
+
+        app.classList.add("disturbing");
+        labelText.textContent = "Je verstoort het moment…";
+
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+
+        beepInterval = setInterval(playBeep, 200);
+      }
+
+      function stopDisturbance() {
+        isDisturbing = false;
+        app.classList.remove("disturbing");
+        labelText.textContent = "Leg je telefoon neer";
+
+        if (beepInterval) {
+          clearInterval(beepInterval);
+          beepInterval = null;
+        }
+      }
+
+      function playBeep() {
+        if (!audioCtx) return;
+        const now = audioCtx.currentTime;
+
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+
+        osc.type = "square";
+        osc.frequency.setValueAtTime(800, now);
+        osc.frequency.linearRampToValueAtTime(600, now + 0.15);
+
+        gain.gain.setValueAtTime(0.0, now);
+        gain.gain.linearRampToValueAtTime(1.0, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(gain).connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      function handleMotion(e) {
+        const acc = e.accelerationIncludingGravity;
+        if (!acc) return;
+
+        const ax = acc.x || 0;
+        const ay = acc.y || 0;
+        const az = acc.z || 0;
+
+        if (!lastAccel) {
+          lastAccel = { ax, ay, az };
+          return;
+        }
+
+        const dx = ax - lastAccel.ax;
+        const dy = ay - lastAccel.ay;
+        const dz = az - lastAccel.az;
+        const delta = Math.sqrt(dx*dx + dy*dy + dz*dz);
+
+        lastAccel = { ax, ay, az };
+
+        const now = Date.now();
+
+        if (delta > MOVE_THRESHOLD) {
+          lastMoveTime = now;
+          startDisturbance();
+        }
+      }
+
+      // Check stil liggen
+      setInterval(() => {
+        if (isDisturbing && Date.now() - lastMoveTime > STILL_TIMEOUT) {
+          stopDisturbance();
+        }
+      }, 250);
+
+      // Init motion & audio
+      async function init() {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        const dm = window.DeviceMotionEvent;
+        if (dm && typeof dm.requestPermission === "function") {
+          const res = await dm.requestPermission();
+          if (res === "granted") {
+            window.addEventListener("devicemotion", handleMotion, true);
+          }
+        } else {
+          window.addEventListener("devicemotion", handleMotion, true);
+        }
+      }
+
+      startBtn.addEventListener("click", () => {
+        overlay.classList.add("hidden");
+        init();
+      });
+
+      // Debug: 5 sec verstoring
+      btnStoor.addEventListener("click", () => {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        startDisturbance();
+        setTimeout(stopDisturbance, 5000);
+      });
+
+      btnStil.addEventListener("click", () => stopDisturbance());
+
+    })();
+  </script>
+
+</body>
+</html>
